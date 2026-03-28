@@ -1,34 +1,32 @@
-import axios from "axios";
-import { useContext, useState } from "react";
-import { EmployeeContext, EmployeesContext } from "../context";
+import { useState, useEffect } from "react";
+import { useEmployee, useUpdateEmployee } from "../hooks";
 
-export default function EditEmployee() {
-  const { employee, setEmployee, setEditable } = useContext(EmployeeContext);
+export default function EditEmployee({ empId, setEditable, setError }) {
+  const { data: employee } = useEmployee(empId);
+  const updateEmployeeMutation = useUpdateEmployee();
 
-  const [employeeData, setEmployeeData] = useState(employee);
-  const { setError } = useContext(EmployeesContext);
+  const [employeeData, setEmployeeData] = useState(employee || {});
+
+  // Update local state when employee data changes
+  useEffect(() => {
+    if (employee) {
+      setEmployeeData(employee);
+    }
+  }, [employee]);
 
   const handleEditEmployee = async (e) => {
     e.preventDefault();
     try {
-      const response = await axios.patch(
-        `http://localhost:3000/employees/${employee.id}`,
+      await updateEmployeeMutation.mutateAsync({
+        empId: employeeData.id,
         employeeData,
-      );
-      response.statusText === "OK" &&
-        alert("Employee Data Updated. Id: " + employeeData.id);
-      setEmployee(employeeData);
+      });
+      alert("Employee Data Updated. Id: " + employeeData.id);
       setEditable(false);
     } catch (err) {
-      if (err.response) {
-        // error came from server
-        setError(`
-            Error from server: status: ${err.response.status} - message: ${err.response.data}
-            `);
-      } else {
-        // network error, didn't reach the server
-        setError(err.message);
-      }
+      setError(
+        err.response?.data?.message || err.message || "Failed to update employee",
+      );
     }
   };
 
@@ -39,7 +37,7 @@ export default function EditEmployee() {
         <form action="" onSubmit={handleEditEmployee}>
           <input
             type="text"
-            value={employeeData.employeeName}
+            value={employeeData.employeeName || ""}
             onChange={(e) => {
               setEmployeeData({
                 ...employeeData,
@@ -54,7 +52,7 @@ export default function EditEmployee() {
           <br />
           <input
             type="text"
-            value={employeeData.designation}
+            value={employeeData.designation || ""}
             onChange={(e) => {
               setEmployeeData({
                 ...employeeData,
@@ -69,7 +67,7 @@ export default function EditEmployee() {
           <br />
           <input
             type="email"
-            value={employeeData.email}
+            value={employeeData.email || ""}
             onChange={(e) => {
               setEmployeeData({
                 ...employeeData,
@@ -84,7 +82,7 @@ export default function EditEmployee() {
           <br />
           <input
             type="text"
-            value={employeeData.passportId}
+            value={employeeData.passportId || ""}
             onChange={(e) => {
               setEmployeeData({
                 ...employeeData,
@@ -99,7 +97,7 @@ export default function EditEmployee() {
           <br />
           <textarea
             type="text"
-            value={employeeData.profileDescription}
+            value={employeeData.profileDescription || ""}
             onChange={(e) => {
               setEmployeeData({
                 ...employeeData,
@@ -114,7 +112,7 @@ export default function EditEmployee() {
           <br />
           <input
             type="url"
-            value={employeeData.profilePicture}
+            value={employeeData.profilePicture || ""}
             onChange={(e) => {
               setEmployeeData({
                 ...employeeData,
@@ -128,7 +126,7 @@ export default function EditEmployee() {
           />{" "}
           <br />
           <select
-            value={employeeData.employmentStatus}
+            value={employeeData.employmentStatus || ""}
             onChange={(e) => {
               setEmployeeData({
                 ...employeeData,
@@ -148,11 +146,13 @@ export default function EditEmployee() {
           <div className="flex flex-wrap justify-evenly">
             <button
               type="submit"
-              className="bg-amber-400 p-1 rounded-lg font-bold hover:bg-white"
+              disabled={updateEmployeeMutation.isPending}
+              className="bg-amber-400 p-1 rounded-lg font-bold hover:bg-white disabled:opacity-50"
             >
-              Submit
+              {updateEmployeeMutation.isPending ? "Updating..." : "Submit"}
             </button>
             <button
+              type="button"
               onClick={() => setEditable(false)}
               className="bg-red-200 p-1 rounded-lg font-bold hover:bg-white"
             >

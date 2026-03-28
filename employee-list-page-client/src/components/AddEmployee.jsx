@@ -1,8 +1,7 @@
-import axios from "axios";
-import { useContext, useState } from "react";
-import { EmployeesContext } from "../context";
+import { useState } from "react";
+import { useCreateEmployee } from "../hooks";
 
-export default function AddEmployee() {
+export default function AddEmployee({ setError }) {
   const [employeeData, setEmployeeData] = useState({
     id: crypto.randomUUID(),
     employeeName: "",
@@ -15,18 +14,14 @@ export default function AddEmployee() {
     skillSet: [],
   });
 
-  const { setError } = useContext(EmployeesContext);
+  const createEmployeeMutation = useCreateEmployee();
 
   const handleAddEmployee = async (e) => {
     e.preventDefault();
     try {
-      const response = await axios.post(
-        `http://localhost:3000/employees`,
-        employeeData,
-      );
+      await createEmployeeMutation.mutateAsync(employeeData);
 
-      response.statusText === "Created" &&
-        alert("New Employee Added. Id: " + employeeData.id);
+      alert("New Employee Added. Id: " + employeeData.id);
 
       setEmployeeData({
         id: crypto.randomUUID(),
@@ -40,15 +35,9 @@ export default function AddEmployee() {
         skillSet: [],
       });
     } catch (err) {
-      if (err.response) {
-        // error came from server
-        setError(`
-            Error from server: status: ${err.response.status} - message: ${err.response.data}
-            `);
-      } else {
-        // network error, didn't reach the server
-        setError(err.message);
-      }
+      setError(
+        err.response?.data?.message || err.message || "Failed to add employee",
+      );
     }
   };
 
@@ -147,21 +136,12 @@ export default function AddEmployee() {
             required
           />{" "}
           <br />
-          {/* <select
-            name="employees"
-            id="employees"
-            className="w-full border border-sky-800 my-2 p-2 rounded-2xl"
-          >
-            <option value="volvo">Employeed</option>
-            <option value="saab">On Non-Pain Leave</option>
-            <option value="mercedes">On Paid Leave</option>
-            <option value="audi">Ex Employee</option>
-          </select> */}
           <button
             type="submit"
-            className="bg-sky-400 p-2 rounded-lg text-lg font-bold hover:bg-white"
+            disabled={createEmployeeMutation.isPending}
+            className="bg-sky-400 p-2 rounded-lg text-lg font-bold hover:bg-white disabled:opacity-50"
           >
-            Submit
+            {createEmployeeMutation.isPending ? "Adding..." : "Submit"}
           </button>
         </form>
       </div>

@@ -1,13 +1,30 @@
-import axios from "axios";
-import { useContext } from "react";
-import { EmployeeContext, EmployeesContext } from "../context";
+import { useEmployee, useDeleteEmployee } from "../hooks";
 
-export default function EmployeeDetails() {
-  const { setEmpId, employee, setEditable } = useContext(EmployeeContext);
-  const { setError } = useContext(EmployeesContext);
+export default function EmployeeDetails({
+  empId,
+  setEditable,
+  setSelectedEmpId,
+  setError,
+}) {
+  const { data: employee = {}, isLoading, error } = useEmployee(empId);
+  const deleteEmployeeMutation = useDeleteEmployee();
+
+  if (error) {
+    setError(error.message);
+  }
+
+  if (isLoading) {
+    return (
+      <section className="w-full md:w-1/5 pr-2">
+        <div className="bg-sky-300 p-4 rounded-2xl text-center w-full">
+          <p>Loading employee...</p>
+        </div>
+      </section>
+    );
+  }
 
   const handleDeleteEmployee = async (id) => {
-    if (id === "1") {
+    if (id === "1" || id === 1) {
       alert(
         "Hey Sailor! Chill Up! You can't delete the Managing Director like this! Phew...",
       );
@@ -19,22 +36,13 @@ export default function EmployeeDetails() {
       )
     ) {
       try {
-        const response = await axios.delete(
-          `http://localhost:3000/employees/${id}`,
-        );
-        setEmpId("1");
-        response.status === 200 &&
-          alert(`Employee Information Deleted Successfully! 💔`);
+        await deleteEmployeeMutation.mutateAsync(id);
+        setSelectedEmpId(1);
+        alert(`Employee Information Deleted Successfully! 💔`);
       } catch (err) {
-        if (err.response) {
-          // error came from server
-          setError(`
-            Error from server: status: ${err.response.status} - message: ${err.response.data}
-            `);
-        } else {
-          // network error, didn't reach the server
-          setError(err.message);
-        }
+        setError(
+          err.response?.data?.message || err.message || "Failed to delete employee",
+        );
       }
     }
   };
@@ -74,9 +82,10 @@ export default function EmployeeDetails() {
           </button>
           <button
             onClick={() => handleDeleteEmployee(employee.id)}
-            className="bg-sky-400 p-1 rounded-lg hover:bg-red-300 cursor-no-drop"
+            disabled={deleteEmployeeMutation.isPending}
+            className="bg-sky-400 p-1 rounded-lg hover:bg-red-300 cursor-no-drop disabled:opacity-50"
           >
-            Delete
+            {deleteEmployeeMutation.isPending ? "Deleting..." : "Delete"}
           </button>
         </div>
       </div>

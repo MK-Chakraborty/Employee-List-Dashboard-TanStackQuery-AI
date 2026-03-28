@@ -1,12 +1,44 @@
-import { useContext, useState } from "react";
-import { FilterContext } from "../context";
+import { useState, useEffect, useRef } from "react";
 
-export default function FilterControls() {
-  const { setFilter, setSearchTerm } = useContext(FilterContext);
+export default function FilterControls({
+  filter,
+  setFilter,
+  searchTerm,
+  setSearchTerm,
+  setError,
+}) {
   const [searchInput, setSearchInput] = useState("");
+  const debounceTimer = useRef(null);
+
+  // Debounced search handler
+  const handleSearchInput = (value) => {
+    setSearchInput(value);
+
+    // Clear previous timer
+    if (debounceTimer.current) {
+      clearTimeout(debounceTimer.current);
+    }
+
+    // Set new timer for debounced search (300ms)
+    debounceTimer.current = setTimeout(() => {
+      setSearchTerm(value);
+    }, 300);
+  };
+
+  // Clear debounce on unmount
+  useEffect(() => {
+    return () => {
+      if (debounceTimer.current) {
+        clearTimeout(debounceTimer.current);
+      }
+    };
+  }, []);
 
   const handleSearch = (e) => {
     e.preventDefault();
+    if (debounceTimer.current) {
+      clearTimeout(debounceTimer.current);
+    }
     setSearchTerm(searchInput);
   };
 
@@ -17,20 +49,15 @@ export default function FilterControls() {
         <input
           type="text"
           value={searchInput}
-          onChange={(e) => {
-            const value = e.target.value;
-            setSearchInput(value);
-
-            if (value === "") setSearchTerm("");
-          }}
+          onChange={(e) => handleSearchInput(e.target.value)}
           name="employeeName"
           className="w-full border border-sky-800 my-2 p-2 rounded-2xl"
           placeholder="🔍 Employee Name"
-          required
         />
         <button
           type="submit"
-          className=" border px-4 rounded-full hover:bg-white"
+          className="border px-4 rounded-full hover:bg-white"
+          title="Search employees"
         >
           🍳
         </button>
@@ -44,6 +71,7 @@ export default function FilterControls() {
           onChange={(e) => {
             setFilter(e.target.value);
           }}
+          value={filter}
           name="employees"
           id="employees"
           className="border border-sky-800 my-2 p-2 rounded-2xl"
